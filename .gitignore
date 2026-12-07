@@ -1,0 +1,24 @@
+# Decompiled game source (never commit copyrighted game code)
+decompiled/
+
+# Local machine path overrides (never commit)
+Directory.Build.props
+src/Directory.Build.props
+
+# Build outputs & local tool manifests
+dist/
+src/bin/
+src/obj/
+.config/
+
+# IDE & OS files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.pdb
+*.log
+*_Dump.txt
+.DS_Store
+Thumbs.db
