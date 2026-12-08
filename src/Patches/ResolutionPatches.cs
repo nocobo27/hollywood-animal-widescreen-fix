@@ -178,6 +178,7 @@ internal static class ResolutionPatches
 
             CameraAspectPatches.SyncAllCameraAspects("UpdateResolutionScale");
             UiLayoutPatches.ApplyAllPreloadedViewFixes("UpdateResolutionScale");
+            BirdViewMapBorderPatches.EnsureMapBordersSynced("UpdateResolutionScale");
 
             if (PluginConfig.LogOnResolutionChange.Value)
             {

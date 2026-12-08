@@ -197,6 +197,13 @@ internal static class RuntimeInspector
         Rect bounds = map.cameraBounds;
         sb.AppendLine($"cameraBounds: xMin={bounds.xMin:F2}, xMax={bounds.xMax:F2} (width={bounds.width:F2}) | yMin={bounds.yMin:F2}, yMax={bounds.yMax:F2} (height={bounds.height:F2})");
         sb.AppendLine($"zoomRange: min(out)={map.zoomRange.x:F2}, max(in)={map.zoomRange.y:F2} | currentZoom={map.Zoom:F2} (rel={map.ZoomRelative:F3})");
+        sb.AppendLine($"BirdView config: birdPos={map.cameraBirdViewPosition}, birdRot={map.cameraBirdViewRotation}, regPos={map.cameraRegularViewPosition}, regRot={map.cameraRegularViewRotation}");
+
+        var mapSystem = UnityEngine.Object.FindObjectOfType<global::Map.MapSystem>();
+        if (mapSystem != null)
+        {
+            sb.AppendLine($"MapSystem: InBirdView={mapSystem.InBirdView}");
+        }
 
         if (map.MapCamera != null)
         {
@@ -216,6 +223,36 @@ internal static class RuntimeInspector
             {
                 sb.AppendLine($"ViewportToWorldPoint error: {ex.Message}");
             }
+        }
+
+        if (map.birdViewCanvasGroup != null)
+        {
+            sb.AppendLine($"birdViewCanvasGroup: {GetHierarchyPath(map.birdViewCanvasGroup.transform)} | active={map.birdViewCanvasGroup.gameObject.activeInHierarchy}, alpha={map.birdViewCanvasGroup.alpha:F2}");
+            DumpTransformTree(sb, map.birdViewCanvasGroup.transform, 1, 4);
+        }
+
+        try
+        {
+            sb.AppendLine("Large / Edge Scene Renderers (size.x > 25 or |x| > 95):");
+            var renderers = Resources.FindObjectsOfTypeAll<Renderer>()
+                .Where(r => r != null && r.gameObject.scene.IsValid() && r.gameObject.activeInHierarchy && r.enabled)
+                .Where(r => r.bounds.size.x > 25f || r.bounds.min.x < -95f || r.bounds.max.x > 95f)
+                .OrderByDescending(r => r.bounds.size.x)
+                .Take(40);
+
+            foreach (var r in renderers)
+            {
+                Bounds b = r.bounds;
+                Material mat = r.sharedMaterial;
+                string matName = mat != null ? $"{mat.name} (shader={mat.shader?.name ?? "null"})" : "<null>";
+                string texName = (mat != null && mat.mainTexture != null) ? $"{mat.mainTexture.name}({mat.mainTexture.width}x{mat.mainTexture.height},wrap={mat.mainTexture.wrapMode})" : "<none>";
+                sb.AppendLine(
+                    $"  - [{r.GetType().Name}] {GetHierarchyPath(r.transform)} | x=[{b.min.x:F1}..{b.max.x:F1}] (w={b.size.x:F1}) y=[{b.min.y:F1}..{b.max.y:F1}] (h={b.size.y:F1}) z={b.center.z:F1} | mat={matName} | tex={texName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine($"Renderer audit error: {ex.Message}");
         }
     }
 
@@ -277,16 +314,21 @@ internal static class RuntimeInspector
             return;
         }
 
-        string[] alwaysDump = { "PauseMenuView", "PerksView", "TechnologiesView", "MainMenuView", "SettingsView" };
+        string[] alwaysDump = { "PauseMenuView", "PerksView", "TechnologiesView", "MainMenuView", "SettingsView", "UIBirdView" };
 
         for (int i = 0; i < allViewsContainer.childCount; i++)
         {
             Transform view = allViewsContainer.GetChild(i);
+            bool isBirdView = view.name.StartsWith("UIBirdView", StringComparison.OrdinalIgnoreCase);
             bool isTarget = alwaysDump.Any(n => view.name.StartsWith(n, StringComparison.OrdinalIgnoreCase));
             if (isTarget || view.gameObject.activeInHierarchy)
             {
                 sb.AppendLine($"  [{(view.gameObject.activeInHierarchy ? "ON " : "OFF")}] VIEW: {view.name}");
-                DumpTransformTree(sb, view, 1, 4);
+                DumpTransformTree(sb, view, 1, isBirdView ? 6 : 4);
+                if (isBirdView)
+                {
+                    DumpBirdViewDetails(sb, view);
+                }
             }
         }
 
@@ -367,6 +409,52 @@ internal static class RuntimeInspector
             {
                 AuditChildrenFor1920(sb, child, childPath, depth + 1, maxDepth);
             }
+        }
+    }
+
+    private static void DumpBirdViewDetails(StringBuilder sb, Transform birdViewRoot)
+    {
+        try
+        {
+            var birdView = birdViewRoot.GetComponent<UI.Views.UIBirdView>();
+            if (birdView == null)
+                return;
+
+            sb.AppendLine("    [UIBirdView Animators & Panels]");
+            string[] animatorFields =
+            {
+                "vignetteShowAnimator",
+                "leftPanelShowAnimator",
+                "rightPanelShowAnimator",
+                "topPanelShowAnimator",
+                "bottomPanelShowAnimator"
+            };
+
+            foreach (string fieldName in animatorFields)
+            {
+                var fi = AccessTools.Field(typeof(UI.Views.UIBirdView), fieldName);
+                var anim = fi?.GetValue(birdView) as Component;
+                if (anim == null)
+                {
+                    sb.AppendLine($"      {fieldName}: <null>");
+                    continue;
+                }
+
+                string extra = "";
+                var fromField = AccessTools.Field(anim.GetType(), "slideFromOffset");
+                var toField = AccessTools.Field(anim.GetType(), "slideToOffset");
+                var origField = AccessTools.Field(anim.GetType(), "originalPosition");
+                var absField = AccessTools.Field(anim.GetType(), "positionIsAbsolute");
+                if (fromField != null || toField != null)
+                {
+                    extra = $" | from={fromField?.GetValue(anim)}, to={toField?.GetValue(anim)}, orig={origField?.GetValue(anim)}, abs={absField?.GetValue(anim)}";
+                }
+                sb.AppendLine($"      {fieldName}: [{anim.GetType().Name}] path={GetHierarchyPath(anim.transform)}{extra}");
+            }
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine($"    [UIBirdView Details Error: {ex.Message}]");
         }
     }
 

@@ -13,7 +13,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string PluginGuid = "com.widescreenfix.hollywoodanimal";
     public const string PluginName = "Hollywood Animal Widescreen Fix";
-    public const string PluginVersion = "0.5.0";
+    public const string PluginVersion = "0.6.0";
 
     internal static ManualLogSource Log { get; private set; }
     private static GameObject _runnerObject;

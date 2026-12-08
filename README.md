@@ -8,7 +8,8 @@ A non-destructive **BepInEx 5** plugin that adds clean, playable **21:9 / ultraw
 
 - **Unlocks Ultrawide Resolutions in Settings:** Bypasses the game's 16:9 aspect clamp (`ScreenSettings.GetCorrectScreenResolution`) and adds native + ultrawide resolutions cleanly at the top of the in-game Settings dropdown (sorted highest-first so they never overflow the non-scrolling list).
 - **Fixes Studio Map Camera & RenderTexture Alignment:** Syncs cached camera aspect ratios (`MapCamera`, `PlacedBuildingCamera`, `OutlineCamera`, `LightCamera`, UI/blur cameras) and resizes `LightTexture` / `Zoom` RenderTextures so buildings, selection outlines, placement previews, floating pins, and night lighting align pixel-for-pixel across the full screen.
-- **Fixes Camera Bounds Oscillation:** Prevents horizontal jitter in `Map.GetCameraOutOfBoundsOffset` if a wider frustum exceeds map bounds.
+- **Fixes Camera Bounds Oscillation & Bird View Map Borders:** Prevents horizontal jitter in `Map.GetCameraOutOfBoundsOffset` if a wider frustum exceeds map bounds, and extends `MapBG` with seamless mirrored terrain flanks (plus clean camera clearing) so zooming all the way out into Bird View shows continuous terrain without out-of-bounds edge artifacts.
+- **Fixes Pre-Rendered Movie Posters:** Pre-syncs `CameraForPreRender`'s RenderTexture, aspect ratio, and `ImagePreRenderCanvas` layout before `ImagePreRenderer.TakeShot` captures `GetWorldCorners`, preventing dynamically generated movie posters (such as Bird View's *Most Profitable Film*) from cropping on ultrawide.
 - **Fixes 16:9-Locked UI & Fullscreen Art:**
   - Centers the Pause / Escape menu (`PauseMenuView`).
   - Expands the Upgrade / Perks screen (`PerksView`) to full ultrawide width (removes vertical vignette seams and anchors edge UI cleanly).
@@ -64,12 +65,14 @@ BepInEx\config\com.widescreenfix.hollywoodanimal.cfg
 | `1. Resolution` | `CustomResolutions` | `""` | Optional comma-separated extra modes (e.g. `2560x1080,3440x1440`) |
 | `2. Camera` | `FixCameraAspectSync` | `true` | Sync aspect ratios of map/UI/RenderTexture cameras & night lights |
 | `2. Camera` | `FixCameraBoundsOscillation` | `true` | Prevent horizontal jitter if frustum exceeds map bounds |
+| `2. Camera` | `FixBirdViewMapBorders` | `true` | Extend `MapBG` with seamless mirrored flanks in Bird View (max zoom-out) |
 | `3. UI` | `FixUiLayouts` | `true` | Fix Pause menu, Perks screen, Loading film strip, and Dominion side fade |
 | `3. UI` | `FixFullscreenBackgrounds` | `true` | Fit Stage Results frames/seats and painted room backdrops to ultrawide |
 | `3. UI` | `FixBuildingsLeash` | `true` | Fix Bird View / domain leash alignment |
 | `3. UI` | `FixPerksTreeSlide` | `true` | Scale perk-tree slide transitions to full canvas width |
 | `3. UI` | `FixCustomScrollRect` | `true` | Fix middle-mouse drag X scaling on ultrawide |
 | `4. Rendering` | `FixOutlineBlurScaling` | `true` | Keep outline blur thickness height-based |
+| `4. Rendering` | `FixPosterPreRenderer` | `true` | Pre-sync `CameraForPreRender` before capturing movie posters |
 | `5. Diagnostics` | `EnableDiagnostics` | `true` | Enable `F9` snapshot dump to `BepInEx\HollywoodAnimalWidescreen_Dump.txt` |
 | `5. Diagnostics` | `DumpHotkey` | `F9` | Hotkey to capture live screen/camera/canvas/UI state |
 | `5. Diagnostics` | `VerboseLogging` | `false` | Log detailed patch activity to `BepInEx\LogOutput.log` |

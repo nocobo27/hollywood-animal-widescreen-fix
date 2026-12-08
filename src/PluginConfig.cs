@@ -10,12 +10,14 @@ internal static class PluginConfig
     internal static ConfigEntry<string> CustomResolutions { get; private set; }
     internal static ConfigEntry<bool> FixCameraAspectSync { get; private set; }
     internal static ConfigEntry<bool> FixCameraBoundsOscillation { get; private set; }
+    internal static ConfigEntry<bool> FixBirdViewMapBorders { get; private set; }
     internal static ConfigEntry<bool> FixUiLayouts { get; private set; }
     internal static ConfigEntry<bool> FixFullscreenBackgrounds { get; private set; }
     internal static ConfigEntry<bool> FixBuildingsLeash { get; private set; }
     internal static ConfigEntry<bool> FixPerksTreeSlide { get; private set; }
     internal static ConfigEntry<bool> FixCustomScrollRect { get; private set; }
     internal static ConfigEntry<bool> FixOutlineBlurScaling { get; private set; }
+    internal static ConfigEntry<bool> FixPosterPreRenderer { get; private set; }
 
     internal static ConfigEntry<bool> EnableDiagnostics { get; private set; }
     internal static ConfigEntry<KeyCode> DumpHotkey { get; private set; }
@@ -54,6 +56,12 @@ internal static class PluginConfig
             true,
             "Prevent horizontal camera jitter in Map.GetCameraOutOfBoundsOffset when an ultrawide viewport is wider than cameraBounds.");
 
+        FixBirdViewMapBorders = config.Bind(
+            "2. Camera",
+            "FixBirdViewMapBorders",
+            true,
+            "Extend MapBG with seamless mirrored side flanks and ensure MapCamera clears cleanly so Bird View (max zoom-out) shows continuous terrain instead of out-of-bounds artifacts on ultrawide.");
+
         FixUiLayouts = config.Bind(
             "3. UI",
             "FixUiLayouts",
@@ -89,6 +97,12 @@ internal static class PluginConfig
             "FixOutlineBlurScaling",
             true,
             "Scale outline KawaseBlur offset by Screen.height/2160 instead of Screen.width/3840 so outlines match 16:9 thickness on ultrawide.");
+
+        FixPosterPreRenderer = config.Bind(
+            "4. Rendering",
+            "FixPosterPreRenderer",
+            true,
+            "Sync CameraForPreRender's RenderTexture, aspect ratio, and Canvas layout before GetWorldCorners in ImagePreRenderer.TakeShot so dynamically rendered movie posters aren't cropped on ultrawide.");
 
         EnableDiagnostics = config.Bind(
             "5. Diagnostics",
