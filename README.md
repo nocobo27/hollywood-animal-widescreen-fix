@@ -22,7 +22,7 @@ A non-destructive **BepInEx 5** plugin that adds clean, playable **21:9 / ultraw
 
 ## Compatibility
 
-- Built and tested on ***Hollywood Animal* Early Access `0.8.73EA`** (Unity `2022.3.62f2`, Windows x64 Mono).
+- Built and tested on ***Hollywood Animal* Early Access `0.8.73EA` – `0.8.74EA`** (Unity `2022.3.62f2`, Windows x64 Mono).
 - Major game updates may change internal classes or UI layouts and affect individual patches. Each patch group is loaded in isolation via Harmony, so if a future update breaks one patch, it is skipped with a log warning rather than breaking the rest of the fix.
 
 ---

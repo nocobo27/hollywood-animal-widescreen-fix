@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -13,6 +14,13 @@ internal static class ResolutionPatches
 {
     private static readonly AccessTools.FieldRef<ScreenSettings, UniversalRendererData> MapRendererOutlineDataRef =
         AccessTools.FieldRefAccess<ScreenSettings, UniversalRendererData>("mapRendererOutlineData");
+
+    // Added in 0.8.74EA; queried via reflection so the same binary remains compatible with 0.8.73EA.
+    private static readonly FieldInfo KawaseResolutionIndependentField =
+        AccessTools.Field(typeof(KawaseBlur.KawaseBlurSettings), "resolutionIndependent");
+
+    private static readonly FieldInfo KawaseReferenceHeightField =
+        AccessTools.Field(typeof(KawaseBlur.KawaseBlurSettings), "referenceHeight");
 
     private static readonly (int Width, int Height)[] StandardResolutions =
     {
@@ -160,8 +168,21 @@ internal static class ResolutionPatches
                 {
                     if (outlineData.rendererFeatures[0] is KawaseBlur blur && blur.settings != null)
                     {
+                        bool hasNativeHeightScaling =
+                            KawaseResolutionIndependentField != null &&
+                            KawaseReferenceHeightField != null &&
+                            KawaseResolutionIndependentField.GetValue(blur.settings) is true &&
+                            KawaseReferenceHeightField.GetValue(blur.settings) is int refH &&
+                            refH > 0;
+
+                        // 0.8.74EA+ KawaseBlur scales offset by (cameraTargetHeight / referenceHeight) internally when
+                        // resolutionIndependent is enabled; reset offset to 0.6f to cancel ScreenSettings' width-based
+                        // scaling without double-scaling. Older builds scale explicitly by Screen.height / 2160f.
                         float oldOffset = blur.settings.offset;
-                        float newOffset = 0.6f * ((float)Screen.height / 2160f);
+                        float newOffset = hasNativeHeightScaling
+                            ? 0.6f
+                            : 0.6f * ((float)Screen.height / 2160f);
+
                         if (Mathf.Abs(oldOffset - newOffset) > 0.0005f)
                         {
                             blur.settings.offset = newOffset;
@@ -169,7 +190,8 @@ internal static class ResolutionPatches
                             if (PluginConfig.VerboseLogging.Value)
                             {
                                 Plugin.Log.LogInfo(
-                                    $"[Rendering] Outline KawaseBlur offset adjusted: {oldOffset:F4} -> {newOffset:F4} (height-based at {Screen.width}x{Screen.height})");
+                                    $"[Rendering] Outline KawaseBlur offset adjusted: {oldOffset:F4} -> {newOffset:F4} " +
+                                    $"(nativeHeightScaling={hasNativeHeightScaling} at {Screen.width}x{Screen.height})");
                             }
                         }
                     }
